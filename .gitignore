@@ -1,3 +1,22 @@
-backend/node_modules/
-client/node_modules
-backend/.env
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.backup
+
+# Credentials
+*.pem
+*.key
+*.env
+
+# Node modules
+node_modules/
+
+# Build files
+build/
+dist/
+
+# Logs
+*.log
+
+# Docker
+*.pid
