@@ -1,0 +1,69 @@
+---
+- name: Deploy MERN App on EC2
+  hosts: mern-app
+  become: yes
+
+  tasks:
+    - name: Update system packages
+      dnf:
+        name: '*'
+        state: latest
+
+    - name: Ensure Docker is installed
+      dnf:
+        name: docker
+        state: present
+
+    - name: Start and enable Docker
+      service:
+        name: docker
+        state: started
+        enabled: yes
+
+    - name: Add ec2-user to docker group
+      user:
+        name: ec2-user
+        groups: docker
+        append: yes
+
+    - name: Ensure Docker Compose is installed
+      get_url:
+        url: https://github.com/docker/compose/releases/latest/download/docker-compose-Linux-x86_64
+        dest: /usr/local/bin/docker-compose
+        mode: '0755'
+
+    - name: Create AWS credentials directory
+      file:
+        path: /home/ec2-user/.aws
+        state: directory
+        mode: '0700'
+      become: no
+
+    - name: Configure AWS credentials
+      copy:
+        dest: /home/ec2-user/.aws/credentials
+        content: |
+          [default]
+          aws_access_key_id={{ lookup('env', 'AWS_ACCESS_KEY_ID') }}
+          aws_secret_access_key={{ lookup('env', 'AWS_SECRET_ACCESS_KEY') }}
+      become: no
+
+    - name: Login to AWS ECR
+      shell: |
+        aws ecr get-login-password --region eu-north-1 | docker login --username AWS --password-stdin 017820702770.dkr.ecr.eu-north-1.amazonaws.com
+
+    - name: Pull images from ECR
+      shell: |
+        docker pull 017820702770.dkr.ecr.eu-north-1.amazonaws.com/myappmern:frontend
+        docker pull 017820702770.dkr.ecr.eu-north-1.amazonaws.com/myappmern:backend
+
+    - name: Copy Docker Compose file
+      template:
+        src: templates/docker-compose.yml.j2
+        dest: /home/ec2-user/docker-compose.yml
+
+    - name: Run containers using Docker Compose
+      shell: |
+        cd /home/ec2-user
+        docker-compose down
+        docker-compose up -d

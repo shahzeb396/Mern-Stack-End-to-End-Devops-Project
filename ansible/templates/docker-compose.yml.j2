@@ -1,0 +1,31 @@
+version: "3.8"
+
+services:
+  frontend:
+    image: 017820702770.dkr.ecr.eu-north-1.amazonaws.com/myappmern:frontend
+    container_name: frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+  backend:
+    image: 017820702770.dkr.ecr.eu-north-1.amazonaws.com/myappmern:backend
+    container_name: backend
+    ports:
+      - "5000:5000"
+    environment:
+      - MONGO_URL=mongodb://mongo:27017/mydb
+    depends_on:
+      - mongo
+
+  mongo:
+    image: mongo:6
+    container_name: mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+volumes:
+  mongo_data:
